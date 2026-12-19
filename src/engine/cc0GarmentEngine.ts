@@ -627,17 +627,21 @@ function createCC0ClothPiece(
   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(asset.indices), 1));
   geo.computeVertexNormals();
   geo.computeBoundingBox();
-  const photoBounds = geo.boundingBox!;
-  const photoWidth = Math.max(photoBounds.max.x - photoBounds.min.x, 1e-5);
-  const photoHeight = Math.max(photoBounds.max.y - photoBounds.min.y, 1e-5);
+  const photoWidth = Math.max(geo.boundingBox!.max.x - geo.boundingBox!.min.x, 1e-5);
+  const photoHeight = Math.max(geo.boundingBox!.max.y - geo.boundingBox!.min.y, 1e-5);
   const photoUv = new Float32Array(nv * 2);
+  const photoMask = new Float32Array(nv);
+  const normals = geo.attributes.normal.array as Float32Array;
   for (let i = 0; i < nv; i++) {
     const i3 = i * 3;
     const i2 = i * 2;
-    photoUv[i2] = (livePos[i3] - photoBounds.min.x) / photoWidth;
-    photoUv[i2 + 1] = (livePos[i3 + 1] - photoBounds.min.y) / photoHeight;
+    photoUv[i2] = (livePos[i3] - geo.boundingBox!.min.x) / photoWidth;
+    photoUv[i2 + 1] = (livePos[i3 + 1] - geo.boundingBox!.min.y) / photoHeight;
+    const front = Math.max(0, Math.min(1, (normals[i3 + 2] - 0.08) / 0.38));
+    photoMask[i] = front * front * (3 - 2 * front);
   }
   geo.setAttribute('photoUv', new THREE.BufferAttribute(photoUv, 2));
+  geo.setAttribute('photoMask', new THREE.BufferAttribute(photoMask, 1));
 
   // Read live computed smooth normals for outward-only breeze sway!
   const swayNorms = new Float32Array((geo.attributes.normal as THREE.BufferAttribute).array);

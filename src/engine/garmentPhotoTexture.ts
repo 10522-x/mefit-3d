@@ -27,10 +27,17 @@ function sampleBackground(
   ) as [number, number, number];
 }
 
+interface ImageBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 function clearConnectedBackground(
   imageData: ImageData,
   tolerance: number
-): void {
+): ImageBounds | null {
   const { data, width, height } = imageData;
   const background = sampleBackground(data, width, height);
   const pixelCount = width * height;
@@ -75,6 +82,11 @@ function clearConnectedBackground(
     if (y + 1 < height) enqueue(pixel + width);
   }
 
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+
   for (let pixel = 0; pixel < pixelCount; pixel++) {
     if (backgroundMask[pixel]) continue;
     const x = pixel % width;
@@ -91,7 +103,45 @@ function clearConnectedBackground(
       const amount = Math.max(0, Math.min(1, (distance - tolerance * 0.68) / feather));
       data[offset + 3] = Math.round(data[offset + 3] * amount);
     }
+    if (data[pixel * 4 + 3] < 12) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
   }
+
+  return right < left || bottom < top ? null : { left, top, right, bottom };
+}
+
+function cropTransparentBounds(
+  source: HTMLCanvasElement,
+  bounds: ImageBounds | null
+): HTMLCanvasElement {
+  if (!bounds) return source;
+  const padding = Math.max(2, Math.round(Math.max(source.width, source.height) * 0.025));
+  const left = Math.max(0, bounds.left - padding);
+  const top = Math.max(0, bounds.top - padding);
+  const right = Math.min(source.width, bounds.right + padding + 1);
+  const bottom = Math.min(source.height, bounds.bottom + padding + 1);
+  if (left === 0 && top === 0 && right === source.width && bottom === source.height) {
+    return source;
+  }
+
+  const cropped = document.createElement('canvas');
+  cropped.width = right - left;
+  cropped.height = bottom - top;
+  cropped.getContext('2d')?.drawImage(
+    source,
+    left,
+    top,
+    cropped.width,
+    cropped.height,
+    0,
+    0,
+    cropped.width,
+    cropped.height
+  );
+  return cropped;
 }
 
 export function loadGarmentPhotoTexture(
@@ -113,13 +163,14 @@ export function loadGarmentPhotoTexture(
       }
 
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      let foregroundBounds: ImageBounds | null = null;
       if (removeBackground) {
         const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-        clearConnectedBackground(imageData, tolerance);
+        foregroundBounds = clearConnectedBackground(imageData, tolerance);
         context.putImageData(imageData, 0, 0);
       }
 
-      const texture = new THREE.CanvasTexture(canvas);
+      const texture = new THREE.CanvasTexture(cropTransparentBounds(canvas, foregroundBounds));
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.ClampToEdgeWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;

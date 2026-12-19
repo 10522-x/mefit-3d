@@ -940,8 +940,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         });
       } else {
         mat = new THREE.MeshPhysicalMaterial({
-          map: useGarmentPhoto ? garmentPhotoTexture : piece.map ?? procedural.map,
-          color: new THREE.Color(useGarmentPhoto ? '#ffffff' : piece.colorHex),
+          map: piece.map ?? procedural.map,
+          color: new THREE.Color(piece.colorHex),
           normalMap: piece.normalMap ?? undefined,
           normalScale: piece.normalMap
             ? new THREE.Vector2(isBottom ? 0.78 : 0.48, isBottom ? 0.78 : 0.48)
@@ -959,20 +959,28 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           side: THREE.DoubleSide,
         });
         if (useGarmentPhoto) {
-          mat.transparent = true;
-          mat.depthWrite = false;
-          mat.alphaTest = 0.025;
           mat.onBeforeCompile = (shader) => {
-            shader.vertexShader = shader.vertexShader.replace(
-              '#include <common>',
-              '#include <common>\nattribute vec2 photoUv;'
-            );
-            shader.vertexShader = shader.vertexShader.replace(
-              '#include <uv_vertex>',
-              '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = photoUv;\n#endif'
-            );
+            shader.uniforms.garmentPhotoMap = { value: garmentPhotoTexture };
+            shader.vertexShader = shader.vertexShader
+              .replace(
+                '#include <common>',
+                '#include <common>\nattribute vec2 photoUv;\nattribute float photoMask;\nvarying vec2 vGarmentPhotoUv;\nvarying float vGarmentPhotoMask;'
+              )
+              .replace(
+                '#include <uv_vertex>',
+                '#include <uv_vertex>\nvGarmentPhotoUv = photoUv;\nvGarmentPhotoMask = photoMask;'
+              );
+            shader.fragmentShader = shader.fragmentShader
+              .replace(
+                '#include <common>',
+                '#include <common>\nuniform sampler2D garmentPhotoMap;\nvarying vec2 vGarmentPhotoUv;\nvarying float vGarmentPhotoMask;'
+              )
+              .replace(
+                '#include <map_fragment>',
+                '#include <map_fragment>\nvec4 garmentPhoto = texture2D(garmentPhotoMap, vGarmentPhotoUv);\ndiffuseColor.rgb = mix(diffuseColor.rgb, garmentPhoto.rgb, garmentPhoto.a * vGarmentPhotoMask);'
+              );
           };
-          mat.customProgramCacheKey = () => 'mefit-photo-planar-uv-v1';
+          mat.customProgramCacheKey = () => 'mefit-photo-front-blend-v2';
         }
       }
 
