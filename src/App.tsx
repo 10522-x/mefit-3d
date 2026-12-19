@@ -239,7 +239,7 @@ export function App() {
     if (!body) return;
     setShowExportMenu(false);
     const gGeos = showOutfitInViewport && outfit ? outfit.pieces.map((p) => p.geometry) : null;
-    exportMeshAsOBJ(body.geometry, gGeos, `morphfit-real-${measurements.gender}-${measurements.height}cm`);
+    exportMeshAsOBJ(body.geometry, gGeos, `mefit-3d-${measurements.gender}-${measurements.height}cm`);
     notify('已导出 .OBJ 高精度真人三维网格（兼容 Blender / CLO3D）');
   };
 
@@ -253,7 +253,7 @@ export function App() {
       gGeos,
       bodyHex,
       fabricColor,
-      `morphfit-real-${measurements.gender}-${measurements.height}cm`
+      `mefit-3d-${measurements.gender}-${measurements.height}cm`
     );
     notify('已导出 .GLB 二进制三维模型资产');
   };
@@ -283,7 +283,7 @@ export function App() {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[var(--bg-stage)] text-[var(--text-primary)]">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-warm)]" />
-        <div className="font-editorial text-xl tracking-wide">MorphFit Atelier</div>
+        <div className="font-editorial text-xl tracking-wide">MeFit 3D</div>
         <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
           正在初始化 MB-Lab 解剖级东亚真人网格、71 根骨骼与 114 组形态变形靶…
         </div>
@@ -327,16 +327,13 @@ export function App() {
         <div className="glass-pill pointer-events-auto flex h-11 items-center gap-3 rounded-full px-4">
           <div className="flex items-baseline gap-1.5">
             <span className="font-editorial text-[21px] font-semibold tracking-tight text-[var(--text-primary)]">
-              MorphFit
-            </span>
-            <span className="font-editorial text-[16px] italic text-[var(--accent-warm)]">
-              Atelier
+              MeFit 3D
             </span>
           </div>
           <span className="h-3.5 w-px bg-[var(--border-strong)]" />
           <div className="flex flex-col leading-none">
             <span className="text-[11px] font-medium tracking-wide text-[var(--text-primary)]">
-              形尺真人三维工坊
+              真人体型与服装试穿
             </span>
             <span className="mt-0.5 font-mono-tabular text-[8.5px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
               Real-Time Morph & Cloth Sim

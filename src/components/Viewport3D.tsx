@@ -534,7 +534,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     const dataUrl = renderer.domElement.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `morphfit-real-${Math.round(body.landmarks.height * 100)}cm.png`;
+    a.download = `mefit-3d-${Math.round(body.landmarks.height * 100)}cm.png`;
     a.click();
   }, [snapshotTrigger, body.landmarks.height]);
 

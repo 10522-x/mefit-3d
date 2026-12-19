@@ -273,7 +273,7 @@ export const PatternBlueprint2D: React.FC<PatternBlueprint2DProps> = ({
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <div className="font-mono-tabular text-[10px] uppercase tracking-[0.16em] text-[var(--accent-warm)]">
-                  Atelier Pattern Sheet · Size {sizeLabel}
+                  MeFit 3D Pattern Sheet · Size {sizeLabel}
                 </div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
                   2D 服装打版裁片与缝线对应图

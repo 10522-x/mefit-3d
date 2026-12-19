@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Offline MB-Lab (ManuelBastioniLAB) Asset Packer for MorphFit Atelier.
+Offline MB-Lab (ManuelBastioniLAB) Asset Packer for MeFit 3D.
 Reads directly from scripts/mblab-cache/ (zero Blender install required!) and outputs:
   - public/assets/mblab/mblab-pack.json
   - public/assets/mblab/mblab-female.bin  (East-Asian female f_as01: 18,210 verts, 71 bones, ~66 anatomical morphs)

@@ -16,12 +16,12 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 export function exportBodyProfileJSON(m: BodyMeasurements): void {
   const payload = {
-    schema: 'morphfit-body-profile/v1',
+    schema: 'mefit-3d-body-profile/v1',
     exportedAt: new Date().toISOString(),
     measurementsCm: m,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  triggerDownload(blob, `morphfit-body-${m.gender}-${m.height}cm.json`);
+  triggerDownload(blob, `mefit-3d-body-${m.gender}-${m.height}cm.json`);
 }
 
 export function exportMeshAsOBJ(
