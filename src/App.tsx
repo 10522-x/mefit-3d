@@ -56,8 +56,18 @@ import { BodyControlPanel } from './components/BodyControlPanel';
 import { GarmentControlPanel } from './components/GarmentControlPanel';
 import { BodyInspectorPanel } from './components/BodyInspectorPanel';
 import { TryOnInspectorPanel } from './components/TryOnInspectorPanel';
+import {
+  addGarmentPhoto,
+  listGarmentPhotos,
+  removeGarmentPhoto,
+  StoredGarmentPhoto,
+} from './engine/garmentPhotoLibrary';
 
 type WorkspaceTab = 'body' | 'tryon';
+
+interface GarmentPhotoOption extends StoredGarmentPhoto {
+  url: string;
+}
 
 export function App() {
   const [pack, setPack] = useState<MBLabPack | null>(null);
@@ -81,7 +91,10 @@ export function App() {
     () => getDefaultCC0GarmentPreset(BODY_PRESETS[0].measurements.gender, 'tshirt').id
   );
   const [activeFootwearId, setActiveFootwearId] = useState('shoes_sneaker');
-  const [referencePhotoUrl, setReferencePhotoUrl] = useState<string | null>(null);
+  const [garmentPhotos, setGarmentPhotos] = useState<GarmentPhotoOption[]>([]);
+  const [selectedGarmentPhotoId, setSelectedGarmentPhotoId] = useState<string | null>(null);
+  const [removePhotoBackground, setRemovePhotoBackground] = useState(true);
+  const [photoBackgroundTolerance, setPhotoBackgroundTolerance] = useState(42);
   const [fabricColor, setFabricColor] = useState<string>('#ffffff');
   const [fabricType, setFabricType] = useState<FabricType>('cotton');
 
@@ -119,10 +132,22 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    let disposed = false;
+    let urls: string[] = [];
+    listGarmentPhotos()
+      .then((records) => {
+        if (disposed) return;
+        urls = records.map((record) => URL.createObjectURL(record.image));
+        setGarmentPhotos(records.map((record, index) => ({ ...record, url: urls[index] })));
+      })
+      .catch(() => {
+        if (!disposed) setToastMsg('本地衣橱暂时无法读取');
+      });
     return () => {
-      if (referencePhotoUrl) URL.revokeObjectURL(referencePhotoUrl);
+      disposed = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [referencePhotoUrl]);
+  }, []);
 
   useEffect(() => {
     if (prevGenderRef.current !== measurements.gender) {
@@ -231,8 +256,42 @@ export function App() {
     setActiveFootwearId(preset.footwearId);
   };
 
-  const handleUploadReferencePhoto = (file: File) => {
-    setReferencePhotoUrl(URL.createObjectURL(file));
+  const handleUploadGarmentPhoto = async (file: File) => {
+    try {
+      const garmentPhoto = await addGarmentPhoto(file, garment.category);
+      const option = { ...garmentPhoto, url: URL.createObjectURL(garmentPhoto.image) };
+      setGarmentPhotos((previous) => [option, ...previous]);
+      setSelectedGarmentPhotoId(option.id);
+      notify(`已保存“${option.name}”，现在映射到 3D 衣片`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : '衣服上传失败');
+    }
+  };
+
+  const handleDeleteGarmentPhoto = async (id: string) => {
+    const target = garmentPhotos.find((photo) => photo.id === id);
+    if (!target) return;
+    await removeGarmentPhoto(id);
+    URL.revokeObjectURL(target.url);
+    setGarmentPhotos((previous) => previous.filter((photo) => photo.id !== id));
+    if (selectedGarmentPhotoId === id) setSelectedGarmentPhotoId(null);
+  };
+
+  const handleSelectGarmentPhoto = (id: string | null) => {
+    if (!id) {
+      setSelectedGarmentPhotoId(null);
+      return;
+    }
+    const photo = garmentPhotos.find((item) => item.id === id);
+    if (!photo) return;
+
+    if (photo.category !== garment.category) {
+      setGarment(getDefaultGarment(photo.category, measurements.gender, 'M'));
+      const preset = getDefaultCC0GarmentPreset(measurements.gender, photo.category);
+      setActiveGarmentPresetId(preset.id);
+      setActiveFootwearId(preset.footwearId);
+    }
+    setSelectedGarmentPhotoId(id);
   };
 
   const handleExportOBJ = () => {
@@ -314,6 +373,11 @@ export function App() {
           skinTone={skinTone}
           fabricColor={fabricColor}
           fabricType={fabricType}
+          garmentPhotoUrl={
+            garmentPhotos.find((photo) => photo.id === selectedGarmentPhotoId)?.url ?? null
+          }
+          removePhotoBackground={removePhotoBackground}
+          photoBackgroundTolerance={photoBackgroundTolerance}
           cameraPreset={cameraPreset}
           cameraTrigger={cameraTrigger}
           autoRotate={autoRotate}
@@ -612,14 +676,20 @@ export function App() {
             activeGarmentPresetId={activeGarmentPresetId}
             footwearPresets={CC0_FOOTWEAR_PRESETS}
             activeFootwearId={activeFootwearId}
-            referencePhotoUrl={referencePhotoUrl}
+            garmentPhotos={garmentPhotos}
+            selectedGarmentPhotoId={selectedGarmentPhotoId}
+            removePhotoBackground={removePhotoBackground}
+            photoBackgroundTolerance={photoBackgroundTolerance}
             onChangeGarment={setGarment}
             onChangeColor={setFabricColor}
             onChangeFabricType={setFabricType}
             onSelectGarmentPreset={handleSelectGarmentPreset}
             onSelectFootwear={setActiveFootwearId}
-            onUploadReferencePhoto={handleUploadReferencePhoto}
-            onClearReferencePhoto={() => setReferencePhotoUrl(null)}
+            onSelectGarmentPhoto={handleSelectGarmentPhoto}
+            onUploadGarmentPhoto={handleUploadGarmentPhoto}
+            onDeleteGarmentPhoto={handleDeleteGarmentPhoto}
+            onChangeRemovePhotoBackground={setRemovePhotoBackground}
+            onChangePhotoBackgroundTolerance={setPhotoBackgroundTolerance}
           />
         )}
       </aside>

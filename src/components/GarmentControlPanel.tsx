@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Camera, ClipboardPaste, ImagePlus, Sparkles, X } from 'lucide-react';
 import { Gender } from '../types/body';
 import {
@@ -19,6 +19,13 @@ import {
 import { CC0FootwearPreset, CC0GarmentPreset } from '../engine/cc0GarmentCatalog';
 import { PrecisionSlider } from './PrecisionSlider';
 
+interface GarmentPhotoOption {
+  id: string;
+  name: string;
+  category: GarmentCategory;
+  url: string;
+}
+
 interface GarmentControlPanelProps {
   gender: Gender;
   garment: GarmentMeasurements;
@@ -29,14 +36,20 @@ interface GarmentControlPanelProps {
   activeGarmentPresetId: string;
   footwearPresets: CC0FootwearPreset[];
   activeFootwearId: string;
-  referencePhotoUrl: string | null;
+  garmentPhotos: GarmentPhotoOption[];
+  selectedGarmentPhotoId: string | null;
+  removePhotoBackground: boolean;
+  photoBackgroundTolerance: number;
   onChangeGarment: (next: GarmentMeasurements) => void;
   onChangeColor: (hex: string) => void;
   onChangeFabricType: (t: FabricType) => void;
   onSelectGarmentPreset: (id: string) => void;
   onSelectFootwear: (id: string) => void;
-  onUploadReferencePhoto: (file: File) => void;
-  onClearReferencePhoto: () => void;
+  onSelectGarmentPhoto: (id: string | null) => void;
+  onUploadGarmentPhoto: (file: File) => void;
+  onDeleteGarmentPhoto: (id: string) => void;
+  onChangeRemovePhotoBackground: (enabled: boolean) => void;
+  onChangePhotoBackgroundTolerance: (value: number) => void;
 }
 
 export const GarmentControlPanel: React.FC<GarmentControlPanelProps> = ({
@@ -49,19 +62,24 @@ export const GarmentControlPanel: React.FC<GarmentControlPanelProps> = ({
   activeGarmentPresetId,
   footwearPresets,
   activeFootwearId,
-  referencePhotoUrl,
+  garmentPhotos,
+  selectedGarmentPhotoId,
+  removePhotoBackground,
+  photoBackgroundTolerance,
   onChangeGarment,
   onChangeColor,
   onChangeFabricType,
   onSelectGarmentPreset,
   onSelectFootwear,
-  onUploadReferencePhoto,
-  onClearReferencePhoto,
+  onSelectGarmentPhoto,
+  onUploadGarmentPhoto,
+  onDeleteGarmentPhoto,
+  onChangeRemovePhotoBackground,
+  onChangePhotoBackgroundTolerance,
 }) => {
   const [showPaste, setShowPaste] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [parseFeedback, setParseFeedback] = useState<string | null>(null);
-  const imgInputRef = useRef<HTMLInputElement>(null);
 
   const handleSelectCategory = (cat: GarmentCategory) => {
     const size = STANDARD_SIZES.includes(garment.sizeLabel as StandardSize)
@@ -190,7 +208,7 @@ export const GarmentControlPanel: React.FC<GarmentControlPanelProps> = ({
 
   const handleUploadReference = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) onUploadReferencePhoto(file);
+    if (file) onUploadGarmentPhoto(file);
     e.target.value = '';
   };
 
@@ -355,48 +373,103 @@ export const GarmentControlPanel: React.FC<GarmentControlPanelProps> = ({
       </div>
 
       <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5">
-        <div className="flex items-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] p-2">
-          {referencePhotoUrl ? (
-            <img
-              src={referencePhotoUrl}
-              alt="衣物参考照片"
-              className="h-12 w-10 shrink-0 rounded object-cover"
-            />
-          ) : (
+        <section className="space-y-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] p-2">
+          <div className="flex items-center gap-2">
             <div className="flex h-12 w-10 shrink-0 items-center justify-center rounded bg-[var(--surface-card)] text-[var(--text-muted)]">
               <Camera className="h-4 w-4" />
             </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <button
-              onClick={() => imgInputRef.current?.click()}
-              className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)] hover:text-[var(--accent-warm)]"
-            >
-              <ImagePlus className="h-3.5 w-3.5" />
-              {referencePhotoUrl ? '更换参考照片' : '拍照 / 上传衣物照片'}
-            </button>
-            <p className="mt-0.5 text-[9px] leading-3.5 text-[var(--text-muted)]">
-              照片用于选款参考；试穿使用下方预设成衣
-            </p>
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="garment-photo-upload"
+                className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)] hover:text-[var(--accent-warm)]"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                拍照 / 上传一件衣服
+              </label>
+              <p id="garment-photo-help" className="mt-0.5 text-[9px] leading-3.5 text-[var(--text-muted)]">
+                保存到本地衣橱，并映射到当前 3D 版型
+              </p>
+            </div>
           </div>
-          {referencePhotoUrl && (
-            <button
-              onClick={onClearReferencePhoto}
-              title="清除参考照片"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-rose-500"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
           <input
-            ref={imgInputRef}
+            id="garment-photo-upload"
+            name="garment-photo-upload"
             type="file"
             accept="image/*"
             capture="environment"
             onChange={handleUploadReference}
-            className="hidden"
+            className="sr-only"
+            aria-describedby="garment-photo-help"
           />
-        </div>
+          <label className="flex cursor-pointer items-center gap-2 text-[10px] text-[var(--text-secondary)]">
+            <input
+              type="checkbox"
+              checked={removePhotoBackground}
+              onChange={(event) => onChangeRemovePhotoBackground(event.target.checked)}
+              className="accent-[var(--accent)]"
+            />
+            自动清理纯色背景
+          </label>
+          {removePhotoBackground && (
+            <PrecisionSlider
+              label="背景清理强度"
+              value={photoBackgroundTolerance}
+              min={18}
+              max={86}
+              step={1}
+              onChange={onChangePhotoBackgroundTolerance}
+            />
+          )}
+        </section>
+
+        {garmentPhotos.length > 0 && (
+          <section className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-mono-tabular text-[9.5px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                我的衣橱
+              </span>
+              <span className="text-[9px] text-[var(--text-muted)]">{garmentPhotos.length} 件</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {garmentPhotos.map((photo) => {
+                const selected = photo.id === selectedGarmentPhotoId;
+                return (
+                  <div
+                    key={photo.id}
+                    className={`relative overflow-hidden rounded-lg border ${
+                      selected
+                        ? 'border-[var(--accent)] bg-[var(--surface-hover)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-card)]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectGarmentPhoto(selected ? null : photo.id)}
+                      className="block w-full text-left"
+                    >
+                      <img src={photo.url} alt={photo.name} className="aspect-square w-full object-contain" />
+                      <span className="block truncate px-1 py-1 text-[9px] text-[var(--text-primary)]">
+                        {photo.name}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      title={`删除 ${photo.name}`}
+                      aria-label={`删除 ${photo.name}`}
+                      onClick={() => onDeleteGarmentPhoto(photo.id)}
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white hover:bg-rose-600"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[9px] leading-3.5 text-[var(--text-muted)]">
+              选中的照片会作为主衣片的颜色与图案，版型、尺寸和垂感由当前 3D 衣片控制。
+            </p>
+          </section>
+        )}
 
         <section className="space-y-2">
           <div className="flex items-center justify-between">

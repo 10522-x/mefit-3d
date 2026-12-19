@@ -22,6 +22,7 @@ import {
   getHairTextures,
   getProceduralFabricTextures,
 } from '../engine/fabricTextures';
+import { loadGarmentPhotoTexture } from '../engine/garmentPhotoTexture';
 import {
   buildCC0HairGeometry,
   CC0AssetPack,
@@ -54,6 +55,9 @@ interface Viewport3DProps {
   skinTone: SkinTone;
   fabricColor: string;
   fabricType: FabricType;
+  garmentPhotoUrl: string | null;
+  removePhotoBackground: boolean;
+  photoBackgroundTolerance: number;
   cameraPreset: CameraPreset;
   cameraTrigger: number;
   autoRotate: boolean;
@@ -171,6 +175,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   skinTone,
   fabricColor,
   fabricType,
+  garmentPhotoUrl,
+  removePhotoBackground,
+  photoBackgroundTolerance,
   cameraPreset,
   cameraTrigger,
   autoRotate,
@@ -180,8 +187,51 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [projectedTags, setProjectedTags] = useState<ProjectedTag[]>([]);
   const [mbTexSet, setMbTexSet] = useState<MBLabTextureSet | null>(null);
+  const [garmentPhotoTexture, setGarmentPhotoTexture] = useState<THREE.CanvasTexture | null>(null);
 
   // Load & color-grade MB-Lab PBR texture suite asynchronously when tone or gender changes
+  useEffect(() => {
+    let active = true;
+    if (!garmentPhotoUrl) {
+      setGarmentPhotoTexture((previous) => {
+        previous?.dispose();
+        return null;
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    loadGarmentPhotoTexture(
+      garmentPhotoUrl,
+      removePhotoBackground,
+      photoBackgroundTolerance
+    )
+      .then((texture) => {
+        if (!active) {
+          texture.dispose();
+          return;
+        }
+        setGarmentPhotoTexture((previous) => {
+          previous?.dispose();
+          return texture;
+        });
+      })
+      .catch(() => {
+        if (active) setGarmentPhotoTexture(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [garmentPhotoUrl, removePhotoBackground, photoBackgroundTolerance]);
+
+  useEffect(() => {
+    return () => {
+      garmentPhotoTexture?.dispose();
+    };
+  }, [garmentPhotoTexture]);
+
   useEffect(() => {
     let active = true;
     getMBLabTextureSet(skinTone, gender).then((tex) => {
@@ -876,6 +926,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
     for (const piece of outfit.pieces) {
       const isPrimary = piece.role === 'primary';
+      const useGarmentPhoto = isPrimary && garmentPhotoTexture;
       const useHeatmap = showHeatmap && isPrimary;
       const isBottom = piece.id.includes('pants') || piece.id.includes('skirt');
 
@@ -889,8 +940,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         });
       } else {
         mat = new THREE.MeshPhysicalMaterial({
-          map: piece.map ?? procedural.map,
-          color: new THREE.Color(piece.colorHex),
+          map: useGarmentPhoto ? garmentPhotoTexture : piece.map ?? procedural.map,
+          color: new THREE.Color(useGarmentPhoto ? '#ffffff' : piece.colorHex),
           normalMap: piece.normalMap ?? undefined,
           normalScale: piece.normalMap
             ? new THREE.Vector2(isBottom ? 0.78 : 0.48, isBottom ? 0.78 : 0.48)
@@ -907,6 +958,22 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           sheenColor: new THREE.Color('#ffffff'),
           side: THREE.DoubleSide,
         });
+        if (useGarmentPhoto) {
+          mat.transparent = true;
+          mat.depthWrite = false;
+          mat.alphaTest = 0.025;
+          mat.onBeforeCompile = (shader) => {
+            shader.vertexShader = shader.vertexShader.replace(
+              '#include <common>',
+              '#include <common>\nattribute vec2 photoUv;'
+            );
+            shader.vertexShader = shader.vertexShader.replace(
+              '#include <uv_vertex>',
+              '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = photoUv;\n#endif'
+            );
+          };
+          mat.customProgramCacheKey = () => 'mefit-photo-planar-uv-v1';
+        }
       }
 
       const mesh = new THREE.Mesh(piece.geometry, mat);
@@ -943,7 +1010,14 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     shoeMesh.castShadow = true;
     shoeMesh.receiveShadow = true;
     st.outfitGroup.add(shoeMesh);
-  }, [outfit, showOutfit, showHeatmap, fabricColor, fabricType]);
+  }, [
+    outfit,
+    showOutfit,
+    showHeatmap,
+    fabricColor,
+    fabricType,
+    garmentPhotoTexture,
+  ]);
 
   // Smooth Camera Preset Transitions
   useEffect(() => {

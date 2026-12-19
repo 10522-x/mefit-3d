@@ -626,6 +626,18 @@ function createCC0ClothPiece(
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(asset.indices), 1));
   geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  const photoBounds = geo.boundingBox!;
+  const photoWidth = Math.max(photoBounds.max.x - photoBounds.min.x, 1e-5);
+  const photoHeight = Math.max(photoBounds.max.y - photoBounds.min.y, 1e-5);
+  const photoUv = new Float32Array(nv * 2);
+  for (let i = 0; i < nv; i++) {
+    const i3 = i * 3;
+    const i2 = i * 2;
+    photoUv[i2] = (livePos[i3] - photoBounds.min.x) / photoWidth;
+    photoUv[i2 + 1] = (livePos[i3 + 1] - photoBounds.min.y) / photoHeight;
+  }
+  geo.setAttribute('photoUv', new THREE.BufferAttribute(photoUv, 2));
 
   // Read live computed smooth normals for outward-only breeze sway!
   const swayNorms = new Float32Array((geo.attributes.normal as THREE.BufferAttribute).array);
