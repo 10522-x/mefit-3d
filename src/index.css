@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+:root {
+  /* Atelier Gallery — Warm Architectural Alabaster & Ink */
+  --bg-stage: #eae6df;
+  --surface-glass: rgba(252, 250, 247, 0.78);
+  --surface-glass-strong: rgba(252, 250, 247, 0.9);
+  --surface-card: rgba(255, 255, 255, 0.66);
+  --surface-subtle: rgba(24, 24, 27, 0.045);
+  --surface-hover: rgba(24, 24, 27, 0.08);
+  --border-hairline: rgba(24, 24, 27, 0.09);
+  --border-strong: rgba(24, 24, 27, 0.16);
+  --text-primary: #141416;
+  --text-secondary: #4a4a52;
+  --text-muted: #686872;
+  --accent: #141416;
+  --accent-contrast: #faf8f5;
+  --accent-warm: #a6824c;
+  --accent-terracotta: #b84a35;
+  --slider-track: rgba(24, 24, 27, 0.13);
+  --slider-thumb-bg: #141416;
+  --slider-thumb-ring: #faf8f5;
+  --shadow-glass: 0 18px 50px -18px rgba(24, 20, 15, 0.14), 0 1px 2px rgba(24, 20, 15, 0.05);
+}
+
+[data-theme='obsidian'] {
+  /* Obsidian Couture — Pure Neutral Carbon & Champagne Ivory */
+  --bg-stage: #0a0a0c;
+  --surface-glass: rgba(16, 16, 20, 0.76);
+  --surface-glass-strong: rgba(18, 18, 22, 0.9);
+  --surface-card: rgba(255, 255, 255, 0.038);
+  --surface-subtle: rgba(255, 255, 255, 0.055);
+  --surface-hover: rgba(255, 255, 255, 0.1);
+  --border-hairline: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text-primary: #f4f1ea;
+  --text-secondary: #b4b4bd;
+  --text-muted: #888894;
+  --accent: #f4f1ea;
+  --accent-contrast: #0c0c0e;
+  --accent-warm: #c9a76e;
+  --accent-terracotta: #e06b53;
+  --slider-track: rgba(255, 255, 255, 0.14);
+  --slider-thumb-bg: #f4f1ea;
+  --slider-thumb-ring: #121216;
+  --shadow-glass: 0 24px 60px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg-stage);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+      'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.font-editorial {
+  font-family: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-panel {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+
+.glass-pill {
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.atelier-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Whisper-thin luxury scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-warm);
+}
+
+/* Remove native number input spinners so numeric readouts never clip */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Precision Braun / Apple Pro hairline slider */
+input[type='range'].atelier-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--slider-track);
+  outline: none;
+}
+input[type='range'].atelier-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--slider-thumb-bg);
+  border: 2px solid var(--slider-thumb-ring);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+}
+input[type='range'].atelier-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 4px rgba(166, 130, 76, 0.22);
+}
+input[type='range'].atelier-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--slider-thumb-bg);
+  border: 2px solid var(--slider-thumb-ring);
+  cursor: pointer;
+}
