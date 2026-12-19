@@ -45,4 +45,4 @@ npm run build
 
 ## 项目地址
 
-[GitHub 仓库](https://github.com/10522-x/mefit-3d)
+https://mefit-3d.vercel.app/
